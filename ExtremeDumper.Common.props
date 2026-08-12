@@ -1,13 +1,24 @@
 <Project>
 	<PropertyGroup>
 		<Title>ExtremeDumper</Title>
-		<Version>3.1.0.0</Version>
-		<Copyright>Copyright © 2018-2022 Wwh</Copyright>
+		<Version>4.0.0.0</Version>
+		<Copyright>Copyright © 2018-2024 Wwh</Copyright>
+		<Authors>Wwh</Authors>
+		<Company>ExtremeDumper Team</Company>
+		<Product>ExtremeDumper - Advanced .NET Assembly Dumper</Product>
 	</PropertyGroup>
 	<PropertyGroup>
 		<AllowUnsafeBlocks>true</AllowUnsafeBlocks>
 		<Nullable>enable</Nullable>
-		<LangVersion>10.0</LangVersion>
-		<AppendTargetFrameworkToOutputPath>false</AppendTargetFrameworkToOutputPath>
+		<LangVersion>12.0</LangVersion>
+		<AppendTargetFrameworkToOutputPath>true</AppendTargetFrameworkToOutputPath>
+		<GenerateDocumentationFile>false</GenerateDocumentationFile>
+		<DebugType>portable</DebugType>
+		<DebugSymbols>true</DebugSymbols>
 	</PropertyGroup>
+	
+	<!-- Global Package References for Modern Features -->
+	<ItemGroup>
+		<PackageReference Include="System.Text.Json" Version="8.0.5" />
+	</ItemGroup>
 </Project>
