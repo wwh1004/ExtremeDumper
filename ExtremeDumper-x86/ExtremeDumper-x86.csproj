@@ -1,25 +1,33 @@
 ﻿<Project Sdk="Microsoft.NET.Sdk">
 	<PropertyGroup>
 		<UseWindowsForms>true</UseWindowsForms>
-		<Description>.NET Assemblies Dumper</Description>
+		<Description>.NET Assemblies Dumper (x86 Helper)</Description>
 		<ApplicationIcon>..\ExtremeDumper\Images\ExtremeDumper.ico</ApplicationIcon>
-	</PropertyGroup>
-	<PropertyGroup>
-		<TargetFramework>net462</TargetFramework>
+		<TargetFrameworks>net462;net8.0-windows</TargetFrameworks>
 		<PlatformTarget>x86</PlatformTarget>
 		<OutputType>Exe</OutputType>
 		<OutputPath>..\bin\$(Configuration)</OutputPath>
 		<ApplicationManifest>app.manifest</ApplicationManifest>
+		<LangVersion>12.0</LangVersion>
+		<AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+		<Nullable>enable</Nullable>
 	</PropertyGroup>
-	<ItemGroup>
-		<PackageReference Include="Costura.Fody" Version="4.1.0" />
+	
+	<ItemGroup Condition="'$(TargetFramework)' == 'net462'">
+		<PackageReference Include="Costura.Fody" Version="5.7.0">
+			<PrivateAssets>all</PrivateAssets>
+		</PackageReference>
+		<PackageReference Include="Fody" Version="6.8.2">
+			<PrivateAssets>all</PrivateAssets>
+		</PackageReference>
 	</ItemGroup>
+	
 	<Target Name="ClearReferenceCopyLocalPaths" AfterTargets="ResolveAssemblyReferences">
 		<ItemGroup>
 			<ReferenceCopyLocalPaths Remove="@(ReferenceCopyLocalPaths)" />
 		</ItemGroup>
 	</Target>
-	<Import Project="..\ExtremeDumper.Common.props" />
+	
 	<ItemGroup>
 		<ProjectReference Include="..\ExtremeDumper\ExtremeDumper.csproj" />
 	</ItemGroup>
