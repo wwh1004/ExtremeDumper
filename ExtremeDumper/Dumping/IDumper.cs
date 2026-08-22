@@ -1,25 +1,39 @@
 using System;
+using System.Threading;
+using System.Threading.Tasks;
 using dnlib.PE;
 
 namespace ExtremeDumper.Dumping;
 
 /// <summary>
-/// 转储器的接口类
+/// Enhanced dumper interface with async support and cancellation
 /// </summary>
-public interface IDumper : IDisposable {
+public interface IDumper : IAsyncDisposable {
 	/// <summary>
-	/// 转储指定模块
+	/// Dump a specified module to file asynchronously
 	/// </summary>
-	/// <param name="moduleHandle">模块句柄</param>
-	/// <param name="imageLayout">程序集在内存中的格式</param>
-	/// <param name="filePath">将转储文件保存到指定路径</param>
-	/// <returns></returns>
+	Task<bool> DumpModuleAsync(
+		nuint moduleHandle,
+		ImageLayout imageLayout,
+		string filePath,
+		CancellationToken cancellationToken = default);
+
+	/// <summary>
+	/// Dump all .NET modules in a process asynchronously
+	/// </summary>
+	Task<int> DumpProcessAsync(
+		string directoryPath,
+		CancellationToken cancellationToken = default);
+
+	/// <summary>
+	/// Legacy synchronous dump for backward compatibility
+	/// </summary>
+	[Obsolete("Use DumpModuleAsync instead")]
 	bool DumpModule(nuint moduleHandle, ImageLayout imageLayout, string filePath);
 
 	/// <summary>
-	/// 转储指定进程，返回转储文件数
+	/// Legacy synchronous dump process for backward compatibility
 	/// </summary>
-	/// <param name="directoryPath">转储的文件保存到指定文件夹下</param>
-	/// <returns></returns>
+	[Obsolete("Use DumpProcessAsync instead")]
 	int DumpProcess(string directoryPath);
 }
