@@ -1,8 +1,24 @@
 <Project Sdk="Microsoft.NET.Sdk">
 	<PropertyGroup>
-		<TargetFramework>net35</TargetFramework>
+		<TargetFrameworks>net35;net462;net8.0</TargetFrameworks>
+		<LangVersion>12.0</LangVersion>
+		<AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+		<Nullable>enable</Nullable>
+		<Description>Anti-Anti-Dump Module - Multi-target support</Description>
 	</PropertyGroup>
-	<Import Project="..\ExtremeDumper.Common.props" />
+	
+	<ItemGroup Condition="'$(TargetFramework)' == 'net35'">
+		<!-- .NET 3.5 has all required types built-in -->
+	</ItemGroup>
+	
+	<ItemGroup Condition="'$(TargetFramework)' == 'net462'">
+		<!-- .NET 4.6.2 compatibility -->
+	</ItemGroup>
+	
+	<ItemGroup Condition="'$(TargetFramework)' == 'net8.0'">
+		<!-- .NET 8.0 modern features -->
+	</ItemGroup>
+	
 	<ItemGroup>
 		<Compile Include="..\Libraries\MetadataLocator\MetadataLocator\Memory.cs" Link="MetadataLocator\Memory.cs" />
 		<Compile Include="..\Libraries\MetadataLocator\MetadataLocator\MetadataImport.cs" Link="MetadataLocator\MetadataImport.cs" />
