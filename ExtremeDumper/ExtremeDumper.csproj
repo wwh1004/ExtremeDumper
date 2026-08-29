@@ -24,36 +24,27 @@
 	
 	<ItemGroup>
 		<!-- Modern .NET Runtime & Diagnostics -->
-		<PackageReference Include="Microsoft.Diagnostics.Runtime" Version="3.1.514801" />
-		
+		<PackageReference Include="Microsoft.Diagnostics.Runtime" Version="3.1.512801" />
+
 		<!-- Advanced PE Analysis -->
 		<PackageReference Include="AsmResolver.PE" Version="5.5.1" />
 		<PackageReference Include="AsmResolver.DotNet" Version="5.5.1" />
-		
+
 		<!-- Disassembler for Memory Analysis -->
 		<PackageReference Include="Iced" Version="1.21.0" />
-		
-		<!-- Assembly Manipulation (Alternative to dnlib) -->
-		<PackageReference Include="Mono.Cecil" Version="0.12.0" />
-		
+
 		<!-- Keep dnlib for compatibility -->
 		<PackageReference Include="dnlib" Version="4.3.0" />
-		
+
 		<!-- Native Process Access -->
 		<PackageReference Include="NativeSharp-lib" Version="3.0.0.1" />
-		
+
 		<!-- UI Dialogs -->
-		<PackageReference Include="Ookii.Dialogs.WinForms" Version="5.0.1" />
-		
-		<!-- Secure Memory Handling -->
-		<PackageReference Include="SecureMemory" Version="2.0.0" />
-		
+		<PackageReference Include="Ookii.Dialogs.WinForms" Version="4.0.0" />
+
 		<!-- Hooking Library (for advanced injection) -->
 		<PackageReference Include="EasyHook" Version="2.7.7097" />
-		
-		<!-- JSON Export & Logging -->
-		<PackageReference Include="System.Text.Json" Version="8.0.5" />
-		
+
 		<!-- Fody Weaving -->
 		<PackageReference Include="Costura.Fody" Version="5.7.0">
 			<PrivateAssets>all</PrivateAssets>

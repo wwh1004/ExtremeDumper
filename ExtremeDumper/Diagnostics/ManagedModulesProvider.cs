@@ -2,11 +2,9 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
-using System.Threading.Tasks;
 using ExtremeDumper.Dumping;
 using ExtremeDumper.Logging;
 using Microsoft.Diagnostics.Runtime;
-using Microsoft.Diagnostics.Runtime.Utilities;
 using NativeSharp;
 
 namespace ExtremeDumper.Diagnostics;
@@ -23,7 +21,6 @@ sealed unsafe class ManagedModulesProvider : IModulesProvider {
 		if (process.IsInvalid)
 			throw new InvalidOperationException();
 		using var dataTarget = DataTarget.AttachToProcess((int)processId, 1000, AttachFlag.Passive);
-		dataTarget.SymbolLocator = DummySymbolLocator.Instance;
 		foreach (var runtime in dataTarget.ClrVersions.Select(t => t.CreateRuntime())) {
 			var clrVersion = runtime.ClrInfo.Version.ToString();
 			foreach (var domain in runtime.AppDomains) {
@@ -86,15 +83,5 @@ sealed unsafe class ManagedModulesProvider : IModulesProvider {
 			Logger.Exception(ex);
 			return 0;
 		}
-	}
-
-	sealed class DummySymbolLocator : SymbolLocator {
-		public static DummySymbolLocator Instance { get; } = new();
-		private DummySymbolLocator() { }
-		public override string FindBinary(string fileName, int buildTimeStamp, int imageSize, bool checkProperties = true) { return string.Empty; }
-		public override Task<string> FindBinaryAsync(string fileName, int buildTimeStamp, int imageSize, bool checkProperties = true) { return Task.FromResult(string.Empty); }
-		public override string FindPdb(string pdbName, Guid pdbIndexGuid, int pdbIndexAge) { return string.Empty; }
-		public override Task<string> FindPdbAsync(string pdbName, Guid pdbIndexGuid, int pdbIndexAge) { return Task.FromResult(string.Empty); }
-		protected override Task CopyStreamToFileAsync(Stream input, string fullSrcPath, string fullDestPath, long size) { throw new NotImplementedException(); }
 	}
 }
