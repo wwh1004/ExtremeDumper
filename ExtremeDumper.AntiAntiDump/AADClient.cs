@@ -200,6 +200,17 @@ public sealed class AADClient : AADPipe {
 		return Invoke(AADCommand.WarmupJit, parameters, out result);
 	}
 
+	/// <summary>
+	/// Block until <paramref name="parameters"/>'s target method is JIT-compiled, times out, or is cancelled
+	/// </summary>
+	/// <param name="parameters"></param>
+	/// <param name="result"></param>
+	/// <returns></returns>
+	/// <remarks>This call blocks the underlying pipe for up to <see cref="Handlers.WaitForJitHitParameters.TimeoutMs"/> — always invoke it from a background <see cref="System.Threading.Tasks.Task"/>, never the UI thread.</remarks>
+	public bool WaitForJitHit(Handlers.WaitForJitHitParameters parameters, [NotNullWhen(true)] out Handlers.WaitForJitHitResult? result) {
+		return Invoke(AADCommand.WaitForJitHit, parameters, out result);
+	}
+
 	bool Invoke<T>(AADCommand command, ISerializable parameters, [NotNullWhen(true)] out T? result) where T : class, ISerializable {
 		result = null;
 		if (!IsConnected)
