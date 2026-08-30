@@ -202,7 +202,13 @@ partial class ModulesForm : Form {
 			return;
 		}
 
-		await PromptAndDumpAsync(module);
+		try {
+			await PromptAndDumpAsync(module);
+		}
+		catch (Exception ex) {
+			Logger.Error("Exception occurred while dumping module");
+			Logger.Exception(ex);
+		}
 	}
 
 	void mnuOnlyDotNetModule_Click(object sender, EventArgs e) {
