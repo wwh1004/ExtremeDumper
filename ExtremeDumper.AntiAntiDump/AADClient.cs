@@ -190,6 +190,16 @@ public sealed class AADClient : AADPipe {
 		return Invoke(AADCommand.GetPEInfo, module, out peInfo);
 	}
 
+	/// <summary>
+	/// Force-JIT loaded methods to warm up lazily-decrypted strings before a dump
+	/// </summary>
+	/// <param name="parameters"></param>
+	/// <param name="result"></param>
+	/// <returns></returns>
+	public bool WarmupJit(Handlers.WarmupJitParameters parameters, [NotNullWhen(true)] out Handlers.WarmupJitResult? result) {
+		return Invoke(AADCommand.WarmupJit, parameters, out result);
+	}
+
 	bool Invoke<T>(AADCommand command, ISerializable parameters, [NotNullWhen(true)] out T? result) where T : class, ISerializable {
 		result = null;
 		if (!IsConnected)
