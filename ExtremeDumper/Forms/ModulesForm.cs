@@ -140,7 +140,7 @@ partial class ModulesForm : Form {
 		if (!TryGetSelectedModule(out var module))
 			return;
 
-		new JitMethodsForm(process.Id, module.ImageBase).Show();
+		new JitMethodsForm(process.Id, module.ImageBase, mnuEnableAntiAntiDump.Checked).Show();
 	}
 
 	void mnuOnlyDotNetModule_Click(object sender, EventArgs e) {

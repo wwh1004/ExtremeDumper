@@ -18,6 +18,7 @@ namespace ExtremeDumper.Forms
             this.chJitted = ((System.Windows.Forms.ColumnHeader)(new System.Windows.Forms.ColumnHeader()));
             this.mnuJitMethodsContext = new System.Windows.Forms.ContextMenuStrip(this.components);
             this.mnuRefreshJitMethodList = new System.Windows.Forms.ToolStripMenuItem();
+            this.mnuArmHitTrigger = new System.Windows.Forms.ToolStripMenuItem();
             this.mnuJitMethodsContext.SuspendLayout();
             this.SuspendLayout();
             //
@@ -71,7 +72,8 @@ namespace ExtremeDumper.Forms
             // mnuJitMethodsContext
             //
             this.mnuJitMethodsContext.Items.AddRange(new System.Windows.Forms.ToolStripItem[] {
-            this.mnuRefreshJitMethodList});
+            this.mnuRefreshJitMethodList,
+            this.mnuArmHitTrigger});
             this.mnuJitMethodsContext.Name = "mnuJitMethodsContext";
             this.mnuJitMethodsContext.Size = new System.Drawing.Size(121, 32);
             //
@@ -81,6 +83,13 @@ namespace ExtremeDumper.Forms
             this.mnuRefreshJitMethodList.Size = new System.Drawing.Size(120, 22);
             this.mnuRefreshJitMethodList.Text = "Refresh";
             this.mnuRefreshJitMethodList.Click += new System.EventHandler(this.mnuRefreshJitMethodList_Click);
+            //
+            // mnuArmHitTrigger
+            //
+            this.mnuArmHitTrigger.Name = "mnuArmHitTrigger";
+            this.mnuArmHitTrigger.Size = new System.Drawing.Size(120, 22);
+            this.mnuArmHitTrigger.Text = "Dump When JIT-Compiled";
+            this.mnuArmHitTrigger.Click += new System.EventHandler(this.mnuArmHitTrigger_Click);
             //
             // JitMethodsForm
             //
@@ -107,5 +116,6 @@ namespace ExtremeDumper.Forms
         private System.Windows.Forms.ColumnHeader chJitted;
         private System.Windows.Forms.ContextMenuStrip mnuJitMethodsContext;
         private System.Windows.Forms.ToolStripMenuItem mnuRefreshJitMethodList;
+        private System.Windows.Forms.ToolStripMenuItem mnuArmHitTrigger;
     }
 }

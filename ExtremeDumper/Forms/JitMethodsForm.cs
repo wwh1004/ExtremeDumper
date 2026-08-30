@@ -1,18 +1,25 @@
 using System;
+using System.Threading;
 using System.Windows.Forms;
+using ExtremeDumper.AntiAntiDump;
 using ExtremeDumper.Diagnostics;
+using ExtremeDumper.Logging;
 
 namespace ExtremeDumper.Forms;
 
 partial class JitMethodsForm : Form {
 	readonly uint processId;
 	readonly nuint moduleImageBase;
+	readonly bool antiAntiDumpEnabled;
 
-	public JitMethodsForm(uint processId, nuint moduleImageBase) {
+	public event EventHandler<JitHitArmedEventArgs>? HitArmed;
+
+	public JitMethodsForm(uint processId, nuint moduleImageBase, bool antiAntiDumpEnabled) {
 		InitializeComponent();
 		Utils.ScaleByDpi(this);
 		this.processId = processId;
 		this.moduleImageBase = moduleImageBase;
+		this.antiAntiDumpEnabled = antiAntiDumpEnabled;
 		Text = TitleComposer.Compose(true, "JIT Methods", Formatter.FormatHex(moduleImageBase), null);
 		Utils.EnableDoubleBuffer(lvwJitMethods);
 		lvwJitMethods.ListViewItemSorter = new ListViewItemSorter(lvwJitMethods, new[] { TypeCode.String, TypeCode.String, TypeCode.String, TypeCode.String, TypeCode.String, TypeCode.String }) { AllowHexLeading = true };
@@ -26,6 +33,39 @@ partial class JitMethodsForm : Form {
 
 	void mnuRefreshJitMethodList_Click(object sender, EventArgs e) {
 		RefreshMethodList();
+	}
+
+	void mnuArmHitTrigger_Click(object sender, EventArgs e) {
+		if (lvwJitMethods.SelectedItems.Count == 0)
+			return;
+		if (lvwJitMethods.SelectedItems[0].Tag is not JitMethodInfo method)
+			return;
+		if (method.IsJitted) {
+			Logger.Error("Method is already JIT-compiled, nothing to wait for.");
+			return;
+		}
+
+		var moduleInfo = ResolveAADModuleInfo();
+		if (moduleInfo is null) {
+			Logger.Error("Can't resolve module through AntiAntiDump. Enable AntiAntiDump first.");
+			return;
+		}
+
+		var cancelEvent = new EventWaitHandle(false, EventResetMode.ManualReset, $"ExtremeDumper_JitHit_{Guid.NewGuid():N}");
+		var parameters = new Handlers.WaitForJitHitParameters {
+			Module = moduleInfo,
+			MethodToken = method.MetadataToken,
+			CancelEventName = cancelEvent.Name ?? string.Empty
+		};
+		var client = AADExtensions.EnumerateAADClients(processId).FirstOrDefaultClientFor(moduleInfo);
+		if (client is null) {
+			Logger.Error("Can't find an AntiAntiDump client owning this module.");
+			cancelEvent.Dispose();
+			return;
+		}
+
+		var waitTask = System.Threading.Tasks.Task.Run(() => client.WaitForJitHit(parameters, out var result) ? result : null);
+		HitArmed?.Invoke(this, new JitHitArmedEventArgs(moduleImageBase, waitTask, cancelEvent));
 	}
 	#endregion
 
@@ -42,6 +82,20 @@ partial class JitMethodsForm : Form {
 			lvwJitMethods.Items.Add(listViewItem);
 		}
 		lvwJitMethods.AutoResizeColumns(false);
+		mnuArmHitTrigger.Enabled = antiAntiDumpEnabled;
+	}
+
+	AntiAntiDump.ModuleInfo? ResolveAADModuleInfo() {
+		foreach (var client in AADExtensions.EnumerateAADClients(processId)) {
+			foreach (var module in client.EnumerateModules()) {
+				var peInfo = client.GetPEInfo(module);
+				if (peInfo.IsInvalid)
+					continue;
+				if ((nuint)peInfo.LoadedLayout.ImageBase == moduleImageBase)
+					return module;
+			}
+		}
+		return null;
 	}
 
 	protected override void Dispose(bool disposing) {
@@ -49,5 +103,29 @@ partial class JitMethodsForm : Form {
 			components?.Dispose();
 		}
 		base.Dispose(disposing);
+	}
+}
+
+public sealed class JitHitArmedEventArgs : EventArgs {
+	public nuint ModuleImageBase { get; }
+	public System.Threading.Tasks.Task<AntiAntiDump.Handlers.WaitForJitHitResult?> WaitTask { get; }
+	public EventWaitHandle CancelEvent { get; }
+
+	public JitHitArmedEventArgs(nuint moduleImageBase, System.Threading.Tasks.Task<AntiAntiDump.Handlers.WaitForJitHitResult?> waitTask, EventWaitHandle cancelEvent) {
+		ModuleImageBase = moduleImageBase;
+		WaitTask = waitTask;
+		CancelEvent = cancelEvent;
+	}
+}
+
+static class AADClientEnumerableExtensions {
+	public static AADClient? FirstOrDefaultClientFor(this System.Collections.Generic.IEnumerable<AADClient> clients, AntiAntiDump.ModuleInfo moduleInfo) {
+		foreach (var client in clients) {
+			foreach (var module in client.EnumerateModules()) {
+				if (module.DomainId == moduleInfo.DomainId && module.AssemblyName == moduleInfo.AssemblyName && module.Name == moduleInfo.Name)
+					return client;
+			}
+		}
+		return null;
 	}
 }
