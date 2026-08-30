@@ -24,6 +24,7 @@ partial class ModulesForm : Form {
 	readonly TitleComposer title;
 	readonly List<ModuleInfo> modules = new();
 	int warmupDelayMs = 500;
+	System.Threading.EventWaitHandle? activeHitCancelEvent;
 
 	public ModulesForm(ProcessInfo process, StrongBox<DumperType> dumperType) {
 		InitializeComponent();
@@ -140,7 +141,68 @@ partial class ModulesForm : Form {
 		if (!TryGetSelectedModule(out var module))
 			return;
 
-		new JitMethodsForm(process.Id, module.ImageBase, mnuEnableAntiAntiDump.Checked).Show();
+		var form = new JitMethodsForm(process.Id, module.ImageBase, mnuEnableAntiAntiDump.Checked);
+		form.HitArmed += JitMethodsForm_HitArmed;
+		form.Show();
+	}
+
+	async void JitMethodsForm_HitArmed(object? sender, JitHitArmedEventArgs e) {
+		if (activeHitCancelEvent is not null) {
+			Logger.Error("A hit-trigger wait is already in progress.");
+			e.CancelEvent.Set();
+			e.CancelEvent.Dispose();
+			return;
+		}
+
+		activeHitCancelEvent = e.CancelEvent;
+		mnuCancelHitTrigger.Enabled = true;
+		title.Annotations["DUMP"] = "Hit bekleniyor";
+		Text = title.Compose(true);
+
+		try {
+			var result = await e.WaitTask;
+			if (result is null) {
+				Logger.Error("Hit-trigger wait failed (AntiAntiDump call error).");
+				return;
+			}
+
+			switch ((AntiAntiDump.Handlers.JitHitOutcome)result.Outcome) {
+			case AntiAntiDump.Handlers.JitHitOutcome.Hit:
+				Logger.Info($"JIT hit after {result.ElapsedMilliseconds} ms, dumping now.");
+				await DumpAfterHit(e.ModuleImageBase);
+				break;
+			case AntiAntiDump.Handlers.JitHitOutcome.TimedOut:
+				Logger.Error($"Hit-trigger timed out after {result.ElapsedMilliseconds} ms.");
+				break;
+			case AntiAntiDump.Handlers.JitHitOutcome.Cancelled:
+				Logger.Info("Hit-trigger wait cancelled.");
+				break;
+			case AntiAntiDump.Handlers.JitHitOutcome.MethodNotFound:
+				Logger.Error("Hit-trigger target method could not be resolved in the target process.");
+				break;
+			}
+		}
+		finally {
+			e.CancelEvent.Dispose();
+			activeHitCancelEvent = null;
+			mnuCancelHitTrigger.Enabled = false;
+			title.Annotations["DUMP"] = null;
+			Text = title.Compose(true);
+		}
+	}
+
+	void mnuCancelHitTrigger_Click(object sender, EventArgs e) {
+		activeHitCancelEvent?.Set();
+	}
+
+	async Task DumpAfterHit(nuint moduleImageBase) {
+		var module = modules.Find(t => t.ImageBase == moduleImageBase);
+		if (module is null) {
+			Logger.Error("Armed module is no longer in the module list, can't dump.");
+			return;
+		}
+
+		await PromptAndDumpAsync(module);
 	}
 
 	void mnuOnlyDotNetModule_Click(object sender, EventArgs e) {

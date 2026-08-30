@@ -53,6 +53,7 @@ namespace ExtremeDumper.Forms
             this.mnuWarmupDelay500 = new System.Windows.Forms.ToolStripMenuItem();
             this.mnuWarmupDelay1000 = new System.Windows.Forms.ToolStripMenuItem();
             this.mnuWarmupDelay2000 = new System.Windows.Forms.ToolStripMenuItem();
+            this.mnuCancelHitTrigger = new System.Windows.Forms.ToolStripMenuItem();
             this.sfdlgDumped = new System.Windows.Forms.SaveFileDialog();
             this.mnuModulesContext.SuspendLayout();
             this.SuspendLayout();
@@ -117,7 +118,8 @@ namespace ExtremeDumper.Forms
             this.mnuGotoLocation,
             this.toolStripSeparator3,
             this.mnuEnableAntiAntiDump,
-            this.mnuWarmupBeforeDump});
+            this.mnuWarmupBeforeDump,
+            this.mnuCancelHitTrigger});
             this.mnuModulesContext.Name = "mnuModulesContext";
             this.mnuModulesContext.Size = new System.Drawing.Size(214, 176);
             // 
@@ -235,6 +237,14 @@ namespace ExtremeDumper.Forms
             this.mnuWarmupDelay2000.Text = "2000 ms";
             this.mnuWarmupDelay2000.Click += new System.EventHandler(this.mnuWarmupDelay_Click);
             //
+            // mnuCancelHitTrigger
+            //
+            this.mnuCancelHitTrigger.Enabled = false;
+            this.mnuCancelHitTrigger.Name = "mnuCancelHitTrigger";
+            this.mnuCancelHitTrigger.Size = new System.Drawing.Size(213, 22);
+            this.mnuCancelHitTrigger.Text = "Cancel Hit Wait";
+            this.mnuCancelHitTrigger.Click += new System.EventHandler(this.mnuCancelHitTrigger_Click);
+            //
             // ModulesForm
             // 
             this.AutoScaleDimensions = new System.Drawing.SizeF(7F, 17F);
@@ -276,5 +286,6 @@ namespace ExtremeDumper.Forms
         private System.Windows.Forms.ToolStripMenuItem mnuWarmupDelay500;
         private System.Windows.Forms.ToolStripMenuItem mnuWarmupDelay1000;
         private System.Windows.Forms.ToolStripMenuItem mnuWarmupDelay2000;
+        private System.Windows.Forms.ToolStripMenuItem mnuCancelHitTrigger;
     }
 }
