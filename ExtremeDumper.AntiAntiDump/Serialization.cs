@@ -51,13 +51,13 @@ sealed class EmptySerializable : ISerializable {
 static class Serializer {
 	public static bool WriteBoolean(Stream destination, bool value) {
 		byte[] buffer = new byte[] { value ? (byte)1 : (byte)0 };
-		return destination.Write(buffer);
+		return destination.WriteBuffer(buffer);
 	}
 
 	public static bool ReadBoolean(Stream source, out bool value) {
 		value = false;
 		var buffer = new byte[1];
-		if (!source.Read(buffer))
+		if (!source.ReadBuffer(buffer))
 			return false;
 
 		value = buffer[0] != 0;
@@ -66,13 +66,13 @@ static class Serializer {
 
 	public static bool WriteByte(Stream destination, byte value) {
 		byte[] buffer = new byte[] { value };
-		return destination.Write(buffer);
+		return destination.WriteBuffer(buffer);
 	}
 
 	public static bool ReadByte(Stream source, out byte value) {
 		value = 0;
 		var buffer = new byte[1];
-		if (!source.Read(buffer))
+		if (!source.ReadBuffer(buffer))
 			return false;
 
 		value = buffer[0];
@@ -81,13 +81,13 @@ static class Serializer {
 
 	public static bool WriteInt32(Stream destination, int value) {
 		byte[] buffer = BitConverter.GetBytes(value);
-		return destination.Write(buffer);
+		return destination.WriteBuffer(buffer);
 	}
 
 	public static bool ReadInt32(Stream source, out int value) {
 		value = 0;
 		var buffer = new byte[4];
-		if (!source.Read(buffer))
+		if (!source.ReadBuffer(buffer))
 			return false;
 
 		value = BitConverter.ToInt32(buffer, 0);
@@ -96,13 +96,13 @@ static class Serializer {
 
 	public static bool WriteUInt32(Stream destination, uint value) {
 		byte[] buffer = BitConverter.GetBytes(value);
-		return destination.Write(buffer);
+		return destination.WriteBuffer(buffer);
 	}
 
 	public static bool ReadUInt32(Stream source, out uint value) {
 		value = 0;
 		var buffer = new byte[4];
-		if (!source.Read(buffer))
+		if (!source.ReadBuffer(buffer))
 			return false;
 
 		value = BitConverter.ToUInt32(buffer, 0);
@@ -111,13 +111,13 @@ static class Serializer {
 
 	public static bool WriteUInt64(Stream destination, ulong value) {
 		byte[] buffer = BitConverter.GetBytes(value);
-		return destination.Write(buffer);
+		return destination.WriteBuffer(buffer);
 	}
 
 	public static bool ReadUInt64(Stream source, out ulong value) {
 		value = 0;
 		var buffer = new byte[8];
-		if (!source.Read(buffer))
+		if (!source.ReadBuffer(buffer))
 			return false;
 
 		value = BitConverter.ToUInt64(buffer, 0);
@@ -126,13 +126,13 @@ static class Serializer {
 
 	public static bool WriteInt64(Stream destination, long value) {
 		byte[] buffer = BitConverter.GetBytes(value);
-		return destination.Write(buffer);
+		return destination.WriteBuffer(buffer);
 	}
 
 	public static bool ReadInt64(Stream source, out long value) {
 		value = 0;
 		var buffer = new byte[8];
-		if (!source.Read(buffer))
+		if (!source.ReadBuffer(buffer))
 			return false;
 
 		value = BitConverter.ToInt64(buffer, 0);
@@ -161,7 +161,7 @@ static class Serializer {
 			return false;
 
 		WriteInt32(destination, value.Length);
-		return destination.Write(value);
+		return destination.WriteBuffer(value);
 	}
 
 	public static bool ReadBytes(Stream source, out byte[] value) {
@@ -170,7 +170,7 @@ static class Serializer {
 			return false;
 
 		value = new byte[length];
-		return source.Read(value);
+		return source.ReadBuffer(value);
 	}
 
 	public static bool WriteInt32Array(Stream destination, int[] array) {
@@ -303,7 +303,7 @@ static class Serializer {
 		return true;
 	}
 
-	static bool Write(this Stream stream, byte[] data) {
+	static bool WriteBuffer(this Stream stream, byte[] data) {
 		try {
 			stream.Write(data, 0, data.Length);
 			return true;
@@ -313,7 +313,7 @@ static class Serializer {
 		}
 	}
 
-	static bool Read(this Stream stream, byte[] data) {
+	static bool ReadBuffer(this Stream stream, byte[] data) {
 		bool b;
 		try {
 			b = stream.Read(data, 0, data.Length) == data.Length;

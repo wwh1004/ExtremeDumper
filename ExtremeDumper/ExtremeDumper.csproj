@@ -1,29 +1,63 @@
 <Project Sdk="Microsoft.NET.Sdk.WindowsDesktop">
 	<PropertyGroup>
 		<UseWindowsForms>true</UseWindowsForms>
-		<Description>.NET Assemblies Dumper</Description>
+		<Description>.NET Assemblies Dumper - Enhanced with modern libraries and dual-targeting</Description>
 		<ApplicationIcon>..\ExtremeDumper\Images\ExtremeDumper.ico</ApplicationIcon>
-	</PropertyGroup>
-	<PropertyGroup>
-		<TargetFramework>net462</TargetFramework>
+		<TargetFrameworks>net462;net8.0-windows</TargetFrameworks>
+		<LangVersion>12.0</LangVersion>
+		<AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+		<Nullable>enable</Nullable>
 		<OutputType>Exe</OutputType>
 		<OutputPath>..\bin\$(Configuration)</OutputPath>
 		<ApplicationManifest>app.manifest</ApplicationManifest>
 	</PropertyGroup>
-	<ItemGroup>
-		<EmbeddedResource Include="..\ExtremeDumper.LoaderHook\bin\Win32\$(Configuration)\ExtremeDumper.LoaderHook.dll" Link="costura32\ExtremeDumper.LoaderHook.dll" />
-		<EmbeddedResource Include="..\ExtremeDumper.LoaderHook\bin\x64\$(Configuration)\ExtremeDumper.LoaderHook.dll" Link="costura64\ExtremeDumper.LoaderHook.dll" />
+	
+	<ItemGroup Condition="'$(TargetFramework)' == 'net462'">
+		<PackageReference Include="System.Text.Json" Version="8.0.5" />
+		<PackageReference Include="Microsoft.Bcl.AsyncInterfaces" Version="8.0.0" />
 	</ItemGroup>
+	
 	<ItemGroup>
-		<PackageReference Include="Costura.Fody" Version="4.1.0" />
-		<PackageReference Include="dnlib" Version="3.4.0" />
-		<PackageReference Include="Microsoft.Diagnostics.Runtime" Version="1.1.142101" />
+		<EmbeddedResource Include="..\ExtremeDumper.LoaderHook\bin\Win32\$(Configuration)\ExtremeDumper.LoaderHook.dll" Link="costura32\ExtremeDumper.LoaderHook.dll" Condition="'$(TargetFramework)' == 'net462'" />
+		<EmbeddedResource Include="..\ExtremeDumper.LoaderHook\bin\x64\$(Configuration)\ExtremeDumper.LoaderHook.dll" Link="costura64\ExtremeDumper.LoaderHook.dll" Condition="'$(TargetFramework)' == 'net462'" />
+	</ItemGroup>
+	
+	<ItemGroup>
+		<!-- Modern .NET Runtime & Diagnostics -->
+		<PackageReference Include="Microsoft.Diagnostics.Runtime" Version="3.1.512801" />
+
+		<!-- Advanced PE Analysis -->
+		<PackageReference Include="AsmResolver.PE" Version="5.5.1" />
+		<PackageReference Include="AsmResolver.DotNet" Version="5.5.1" />
+
+		<!-- Disassembler for Memory Analysis -->
+		<PackageReference Include="Iced" Version="1.21.0" />
+
+		<!-- Keep dnlib for compatibility -->
+		<PackageReference Include="dnlib" Version="4.3.0" />
+
+		<!-- Native Process Access -->
 		<PackageReference Include="NativeSharp-lib" Version="3.0.0.1" />
+
+		<!-- UI Dialogs -->
 		<PackageReference Include="Ookii.Dialogs.WinForms" Version="4.0.0" />
+
+		<!-- Hooking Library (for advanced injection) -->
+		<PackageReference Include="EasyHook" Version="2.7.7097" />
+
+		<!-- Fody Weaving -->
+		<PackageReference Include="Costura.Fody" Version="5.7.0">
+			<PrivateAssets>all</PrivateAssets>
+		</PackageReference>
+		<PackageReference Include="Fody" Version="6.8.2">
+			<PrivateAssets>all</PrivateAssets>
+		</PackageReference>
 	</ItemGroup>
+	
 	<ItemGroup>
 		<ProjectReference Include="..\ExtremeDumper.AntiAntiDump\ExtremeDumper.AntiAntiDump.csproj" />
 	</ItemGroup>
+	
 	<ItemGroup>
 		<Compile Update="Forms\Resources.Designer.cs">
 			<DesignTime>True</DesignTime>
@@ -31,11 +65,11 @@
 			<DependentUpon>Resources.resx</DependentUpon>
 		</Compile>
 	</ItemGroup>
+	
 	<ItemGroup>
 		<EmbeddedResource Update="Forms\Resources.resx">
 			<Generator>ResXFileCodeGenerator</Generator>
 			<LastGenOutput>Resources.Designer.cs</LastGenOutput>
 		</EmbeddedResource>
 	</ItemGroup>
-	<Import Project="..\ExtremeDumper.Common.props" />
 </Project>

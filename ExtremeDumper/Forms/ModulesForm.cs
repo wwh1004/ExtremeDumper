@@ -23,6 +23,8 @@ partial class ModulesForm : Form {
 	readonly StrongBox<DumperType> dumperType;
 	readonly TitleComposer title;
 	readonly List<ModuleInfo> modules = new();
+	int warmupDelayMs = 500;
+	System.Threading.EventWaitHandle? activeHitCancelEvent;
 
 	public ModulesForm(ProcessInfo process, StrongBox<DumperType> dumperType) {
 		InitializeComponent();
@@ -54,22 +56,17 @@ partial class ModulesForm : Form {
 			title.Annotations["DUMP"] = "Dumping";
 			Text = title.Compose(true);
 
-			string filePath = EnsureValidFileName(module.Name);
-			if (filePath.EndsWith(".dll", StringComparison.OrdinalIgnoreCase) || filePath.EndsWith(".exe", StringComparison.OrdinalIgnoreCase))
-				filePath = PathInsertPostfix(filePath, ".dump");
-			else
-				filePath += ".dump.dll";
-			sfdlgDumped.FileName = filePath;
-			sfdlgDumped.InitialDirectory = Path.GetDirectoryName(process.FilePath);
-			if (sfdlgDumped.ShowDialog() != DialogResult.OK)
-				return;
+			if (mnuEnableAntiAntiDump.Checked && mnuWarmupBeforeDump.Checked) {
+				title.Annotations["DUMP"] = "Warming up JIT";
+				Text = title.Compose(true);
+				await Task.Run(() => WarmupJit(module));
+				if (warmupDelayMs > 0)
+					await Task.Delay(warmupDelayMs);
+				title.Annotations["DUMP"] = "Dumping";
+				Text = title.Compose(true);
+			}
 
-			var imageLayout = module is DotNetModuleInfo dnModule && dnModule.InMemory ? ImageLayout.File : ImageLayout.Memory;
-			bool result = await Task.Run(() => DumpModule(module.ImageBase, imageLayout, sfdlgDumped.FileName));
-			if (result)
-				Logger.Info($"Dump module successfully. Image was saved to: {sfdlgDumped.FileName}");
-			else
-				Logger.Error("Fail to dump module.");
+			await PromptAndDumpAsync(module);
 		}
 		catch (Exception ex) {
 			Logger.Error("Exception occurred while dumping module");
@@ -79,6 +76,51 @@ partial class ModulesForm : Form {
 			title.Annotations["DUMP"] = null;
 			Text = title.Compose(true);
 			mnuDumpModule.Enabled = true;
+		}
+	}
+
+	/// <summary>
+	/// Shared save-dialog + dump + log flow, used by the manual dump button (this method) and,
+	/// starting in Task 8, by the hit-triggered auto-dump path — kept as one method so both stay
+	/// in sync instead of duplicating the file-naming/dialog logic.
+	/// </summary>
+	async Task PromptAndDumpAsync(ModuleInfo module) {
+		string filePath = EnsureValidFileName(module.Name);
+		if (filePath.EndsWith(".dll", StringComparison.OrdinalIgnoreCase) || filePath.EndsWith(".exe", StringComparison.OrdinalIgnoreCase))
+			filePath = PathInsertPostfix(filePath, ".dump");
+		else
+			filePath += ".dump.dll";
+		sfdlgDumped.FileName = filePath;
+		sfdlgDumped.InitialDirectory = Path.GetDirectoryName(process.FilePath);
+		if (sfdlgDumped.ShowDialog() != DialogResult.OK)
+			return;
+
+		var imageLayout = module is DotNetModuleInfo dnModule && dnModule.InMemory ? ImageLayout.File : ImageLayout.Memory;
+		bool result = await Task.Run(() => DumpModule(module.ImageBase, imageLayout, sfdlgDumped.FileName));
+		if (result)
+			Logger.Info($"Dump module successfully. Image was saved to: {sfdlgDumped.FileName}");
+		else
+			Logger.Error("Fail to dump module.");
+	}
+
+	void WarmupJit(ExtremeDumper.Diagnostics.ModuleInfo module) {
+		foreach (var client in AntiAntiDump.AADExtensions.EnumerateAADClients(process.Id)) {
+			string moduleNameFilter = string.Empty;
+			foreach (var aadModule in AntiAntiDump.AADExtensions.EnumerateModules(client)) {
+				var peInfo = AntiAntiDump.AADExtensions.GetPEInfo(client, aadModule);
+				if (peInfo.IsInvalid)
+					continue;
+				if ((nuint)peInfo.LoadedLayout.ImageBase == module.ImageBase) {
+					moduleNameFilter = aadModule.Name;
+					break;
+				}
+			}
+			if (string.IsNullOrEmpty(moduleNameFilter))
+				continue;
+
+			if (!client.WarmupJit(new AntiAntiDump.Handlers.WarmupJitParameters { ModuleNameFilter = moduleNameFilter }, out var result))
+				continue;
+			Logger.Info($"JIT warmup: attempted={result.Attempted}, succeeded={result.Succeeded}, failed={result.Failed}");
 		}
 	}
 
@@ -106,6 +148,84 @@ partial class ModulesForm : Form {
 			return;
 
 		new FunctionsForm(process.Id, module.ImageBase).Show();
+	}
+
+	void mnuViewJitMethods_Click(object sender, EventArgs e) {
+		if (!TryGetSelectedModule(out var module))
+			return;
+
+		var form = new JitMethodsForm(process.Id, module.ImageBase, mnuEnableAntiAntiDump.Checked);
+		form.HitArmed += JitMethodsForm_HitArmed;
+		form.Show();
+	}
+
+	async void JitMethodsForm_HitArmed(object? sender, JitHitArmedEventArgs e) {
+		if (activeHitCancelEvent is not null) {
+			Logger.Error("A hit-trigger wait is already in progress.");
+			e.CancelEvent.Set();
+			e.CancelEvent.Dispose();
+			return;
+		}
+
+		activeHitCancelEvent = e.CancelEvent;
+		mnuCancelHitTrigger.Enabled = true;
+		title.Annotations["DUMP"] = "Hit bekleniyor";
+		Text = title.Compose(true);
+
+		try {
+			var result = await e.WaitTask;
+			if (result is null) {
+				Logger.Error("Hit-trigger wait failed (AntiAntiDump call error).");
+				return;
+			}
+
+			switch ((AntiAntiDump.Handlers.JitHitOutcome)result.Outcome) {
+			case AntiAntiDump.Handlers.JitHitOutcome.Hit:
+				Logger.Info($"JIT hit after {result.ElapsedMilliseconds} ms, dumping now.");
+				await DumpAfterHit(e.ModuleImageBase);
+				break;
+			case AntiAntiDump.Handlers.JitHitOutcome.TimedOut:
+				Logger.Error($"Hit-trigger timed out after {result.ElapsedMilliseconds} ms.");
+				break;
+			case AntiAntiDump.Handlers.JitHitOutcome.Cancelled:
+				Logger.Info("Hit-trigger wait cancelled.");
+				break;
+			case AntiAntiDump.Handlers.JitHitOutcome.MethodNotFound:
+				Logger.Error("Hit-trigger target method could not be resolved in the target process.");
+				break;
+			}
+		}
+		catch (Exception ex) {
+			Logger.Error("Exception occurred while waiting for hit-trigger.");
+			Logger.Exception(ex);
+		}
+		finally {
+			e.CancelEvent.Dispose();
+			activeHitCancelEvent = null;
+			mnuCancelHitTrigger.Enabled = false;
+			title.Annotations["DUMP"] = null;
+			Text = title.Compose(true);
+		}
+	}
+
+	void mnuCancelHitTrigger_Click(object sender, EventArgs e) {
+		activeHitCancelEvent?.Set();
+	}
+
+	async Task DumpAfterHit(nuint moduleImageBase) {
+		var module = modules.Find(t => t.ImageBase == moduleImageBase);
+		if (module is null) {
+			Logger.Error("Armed module is no longer in the module list, can't dump.");
+			return;
+		}
+
+		try {
+			await PromptAndDumpAsync(module);
+		}
+		catch (Exception ex) {
+			Logger.Error("Exception occurred while dumping module");
+			Logger.Exception(ex);
+		}
 	}
 
 	void mnuOnlyDotNetModule_Click(object sender, EventArgs e) {
@@ -142,6 +262,21 @@ partial class ModulesForm : Form {
 			mnuEnableAntiAntiDump.Enabled = true;
 		}
 		mnuRefreshModuleList_Click(sender, e);
+	}
+
+	void mnuWarmupDelay_Click(object sender, EventArgs e) {
+		foreach (ToolStripMenuItem item in mnuWarmupBeforeDump.DropDownItems)
+			item.Checked = false;
+		var clicked = (ToolStripMenuItem)sender;
+		clicked.Checked = true;
+		warmupDelayMs = clicked.Name switch {
+			"mnuWarmupDelay0" => 0,
+			"mnuWarmupDelay250" => 250,
+			"mnuWarmupDelay500" => 500,
+			"mnuWarmupDelay1000" => 1000,
+			"mnuWarmupDelay2000" => 2000,
+			_ => warmupDelayMs
+		};
 	}
 	#endregion
 
