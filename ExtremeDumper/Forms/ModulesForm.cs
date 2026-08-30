@@ -108,6 +108,13 @@ partial class ModulesForm : Form {
 		new FunctionsForm(process.Id, module.ImageBase).Show();
 	}
 
+	void mnuViewJitMethods_Click(object sender, EventArgs e) {
+		if (!TryGetSelectedModule(out var module))
+			return;
+
+		new JitMethodsForm(process.Id, module.ImageBase).Show();
+	}
+
 	void mnuOnlyDotNetModule_Click(object sender, EventArgs e) {
 		mnuRefreshModuleList_Click(sender, e);
 	}

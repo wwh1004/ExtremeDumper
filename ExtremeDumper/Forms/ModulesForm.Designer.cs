@@ -40,6 +40,7 @@ namespace ExtremeDumper.Forms
             this.mnuDumpModule = new System.Windows.Forms.ToolStripMenuItem();
             this.mnuRefreshModuleList = new System.Windows.Forms.ToolStripMenuItem();
             this.mnuViewFunctions = new System.Windows.Forms.ToolStripMenuItem();
+            this.mnuViewJitMethods = new System.Windows.Forms.ToolStripMenuItem();
             this.toolStripSeparator1 = new System.Windows.Forms.ToolStripSeparator();
             this.mnuOnlyDotNetModule = new System.Windows.Forms.ToolStripMenuItem();
             this.toolStripSeparator2 = new System.Windows.Forms.ToolStripSeparator();
@@ -103,6 +104,7 @@ namespace ExtremeDumper.Forms
             this.mnuDumpModule,
             this.mnuRefreshModuleList,
             this.mnuViewFunctions,
+            this.mnuViewJitMethods,
             this.toolStripSeparator1,
             this.mnuOnlyDotNetModule,
             this.toolStripSeparator2,
@@ -127,12 +129,19 @@ namespace ExtremeDumper.Forms
             this.mnuRefreshModuleList.Click += new System.EventHandler(this.mnuRefreshModuleList_Click);
             // 
             // mnuViewFunctions
-            // 
+            //
             this.mnuViewFunctions.Name = "mnuViewFunctions";
             this.mnuViewFunctions.Size = new System.Drawing.Size(213, 22);
             this.mnuViewFunctions.Text = "View Export Functions";
             this.mnuViewFunctions.Click += new System.EventHandler(this.mnuViewFunctions_Click);
-            // 
+            //
+            // mnuViewJitMethods
+            //
+            this.mnuViewJitMethods.Name = "mnuViewJitMethods";
+            this.mnuViewJitMethods.Size = new System.Drawing.Size(213, 22);
+            this.mnuViewJitMethods.Text = "View JIT Methods";
+            this.mnuViewJitMethods.Click += new System.EventHandler(this.mnuViewJitMethods_Click);
+            //
             // toolStripSeparator1
             // 
             this.toolStripSeparator1.Name = "toolStripSeparator1";
@@ -198,6 +207,7 @@ namespace ExtremeDumper.Forms
         private System.Windows.Forms.ToolStripMenuItem mnuDumpModule;
         private System.Windows.Forms.ToolStripMenuItem mnuRefreshModuleList;
         private System.Windows.Forms.ToolStripMenuItem mnuViewFunctions;
+        private System.Windows.Forms.ToolStripMenuItem mnuViewJitMethods;
         private System.Windows.Forms.ToolStripSeparator toolStripSeparator1;
         private System.Windows.Forms.ToolStripMenuItem mnuOnlyDotNetModule;
         private System.Windows.Forms.ToolStripSeparator toolStripSeparator2;
