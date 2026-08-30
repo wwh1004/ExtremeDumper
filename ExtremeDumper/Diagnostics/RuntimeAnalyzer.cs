@@ -57,8 +57,8 @@ public static class RuntimeAnalyzer {
         var results = new List<RuntimeInfo>();
         
         await Task.Run(() => {
-            using var dataTarget = DataTarget.AttachToProcess((int)processId, 1000, AttachFlag.Passive);
-            
+            using var dataTarget = DataTarget.AttachToProcess((int)processId, false);
+
             foreach (var clrVersion in dataTarget.ClrVersions) {
                 try {
                     var runtime = clrVersion.CreateRuntime();
@@ -82,8 +82,8 @@ public static class RuntimeAnalyzer {
             var domainInfo = new AppDomainInfo(
                 domain.Name ?? "Unknown",
                 domain.Address,
-                domain.Modules?.Count ?? 0,
-                domain.IsSystemDomain
+                domain.Modules.Length,
+                false // .NET Core/ClrMD 3.1 has no system-domain concept; only .NET Framework did
             );
             appDomains.Add(domainInfo);
             
@@ -95,7 +95,7 @@ public static class RuntimeAnalyzer {
                         GetAssemblyName(module),
                         GetAssemblyLocation(module),
                         module.ImageBase,
-                        module.Size,
+                        (long)module.Size,
                         module.IsDynamic,
                         string.IsNullOrEmpty(module.Name),
                         DetectObfuscation(module)
@@ -108,7 +108,7 @@ public static class RuntimeAnalyzer {
         return new RuntimeInfo(
             runtime.ClrInfo.Version.ToString(),
             runtime.ClrInfo.Flavor.ToString(),
-            (long)runtime.ClrInfo.ModuleInfo.IndexSize,
+            (long)runtime.ClrInfo.ModuleInfo.ImageBase,
             runtime.ClrInfo.Flavor == ClrFlavor.Desktop,
             runtime.ClrInfo.Flavor == ClrFlavor.Core,
             false, // NativeAOT detection would require additional checks
@@ -170,30 +170,33 @@ public static class RuntimeAnalyzer {
     /// Find all managed modules across all runtimes
     /// </summary>
     public static IEnumerable<(ulong Address, long Size, string Name, string RuntimeVersion)> EnumerateManagedModules(uint processId) {
-        using var dataTarget = DataTarget.AttachToProcess((int)processId, 1000, AttachFlag.Passive);
-        
+        using var dataTarget = DataTarget.AttachToProcess((int)processId, false);
+
         foreach (var clrVersion in dataTarget.ClrVersions) {
+            ClrRuntime? runtime;
             try {
-                var runtime = clrVersion.CreateRuntime();
-                string version = runtime.ClrInfo.Version.ToString();
-                
-                foreach (var domain in runtime.AppDomains) {
-                    if (domain.Modules == null) continue;
-                    
-                    foreach (var module in domain.Modules) {
-                        if (module.ImageBase == 0) continue;
-                        
-                        yield return (
-                            module.ImageBase,
-                            module.Size,
-                            GetAssemblyName(module),
-                            version
-                        );
-                    }
-                }
+                runtime = clrVersion.CreateRuntime();
             }
             catch {
-                // Skip failed enumeration
+                // Skip failed runtime creation
+                continue;
+            }
+
+            string version = runtime.ClrInfo.Version.ToString();
+
+            foreach (var domain in runtime.AppDomains) {
+                if (domain.Modules == null) continue;
+
+                foreach (var module in domain.Modules) {
+                    if (module.ImageBase == 0) continue;
+
+                    yield return (
+                        module.ImageBase,
+                        (long)module.Size,
+                        GetAssemblyName(module),
+                        version
+                    );
+                }
             }
         }
     }
@@ -203,7 +206,7 @@ public static class RuntimeAnalyzer {
     /// </summary>
     public static bool HasManagedCode(uint processId) {
         try {
-            using var dataTarget = DataTarget.AttachToProcess((int)processId, 1000, AttachFlag.Passive);
+            using var dataTarget = DataTarget.AttachToProcess((int)processId, false);
             return dataTarget.ClrVersions.Any();
         }
         catch {
@@ -216,7 +219,7 @@ public static class RuntimeAnalyzer {
     /// </summary>
     public static string? GetPrimaryRuntimeVersion(uint processId) {
         try {
-            using var dataTarget = DataTarget.AttachToProcess((int)processId, 1000, AttachFlag.Passive);
+            using var dataTarget = DataTarget.AttachToProcess((int)processId, false);
             return dataTarget.ClrVersions.FirstOrDefault()?.Version.ToString();
         }
         catch {

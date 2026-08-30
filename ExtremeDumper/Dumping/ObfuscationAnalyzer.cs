@@ -36,6 +36,7 @@ public enum ObfuscationFeature {
 public class ObfuscationAnalyzer {
     private readonly ModuleDefMD module;
     private readonly Dictionary<string, Func<double>> detectors;
+    private ObfuscationInfo info = new();
 
     public ObfuscationAnalyzer(ModuleDefMD module) {
         this.module = module ?? throw new ArgumentNullException(nameof(module));
@@ -55,7 +56,7 @@ public class ObfuscationAnalyzer {
     /// Perform complete obfuscation analysis
     /// </summary>
     public ObfuscationInfo Analyze() {
-        var info = new ObfuscationInfo();
+        info = new ObfuscationInfo();
         double totalScore = 0;
         int detectorCount = 0;
 
@@ -73,10 +74,10 @@ public class ObfuscationAnalyzer {
             }
         }
 
-        info.ConfidenceScore = detectorCount > 0 ? totalScore / Math.Max(detectorCount, 1) : 0;
-        info.ObfuscatorName = IdentifyObfuscator(info);
-        
-        return info;
+        double confidenceScore = detectorCount > 0 ? totalScore / Math.Max(detectorCount, 1) : 0;
+        string? obfuscatorName = IdentifyObfuscator(info);
+
+        return info with { ConfidenceScore = confidenceScore, ObfuscatorName = obfuscatorName };
     }
 
     private double DetectNameObfuscation() {

@@ -20,7 +20,7 @@ sealed unsafe class ManagedModulesProvider : IModulesProvider {
 		using var process = NativeProcess.Open(processId);
 		if (process.IsInvalid)
 			throw new InvalidOperationException();
-		using var dataTarget = DataTarget.AttachToProcess((int)processId, 1000, AttachFlag.Passive);
+		using var dataTarget = DataTarget.AttachToProcess((int)processId, false);
 		foreach (var runtime in dataTarget.ClrVersions.Select(t => t.CreateRuntime())) {
 			var clrVersion = runtime.ClrInfo.Version.ToString();
 			foreach (var domain in runtime.AppDomains) {

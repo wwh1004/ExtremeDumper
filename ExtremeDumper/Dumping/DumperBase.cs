@@ -20,7 +20,7 @@ abstract class DumperBase : IDumper {
 
 	public abstract int DumpProcess(string directoryPath);
 
-	protected static string EnsureValidFileName(string fileName) {
+	internal static string EnsureValidFileName(string fileName) {
 		if (string.IsNullOrEmpty(fileName))
 			return string.Empty;
 
@@ -55,7 +55,7 @@ abstract class DumperBase : IDumper {
 		return true;
 	}
 
-	protected static string EnsureNoRepeatFileName(string directoryPath, string fileName) {
+	internal static string EnsureNoRepeatFileName(string directoryPath, string fileName) {
 		int count = 1;
 		string fileNameWithoutExtension = Path.GetFileNameWithoutExtension(fileName);
 		string extension = Path.GetExtension(fileName);
