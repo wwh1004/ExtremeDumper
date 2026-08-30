@@ -93,4 +93,7 @@ coverage/
 # Configuration specific to builds
 appsettings.Production.json
 appsettings.Development.json
+
+# Subagent-driven-development scratch workspace
+.superpowers/
 ```
