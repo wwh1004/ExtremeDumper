@@ -47,6 +47,12 @@ namespace ExtremeDumper.Forms
             this.mnuGotoLocation = new System.Windows.Forms.ToolStripMenuItem();
             this.toolStripSeparator3 = new System.Windows.Forms.ToolStripSeparator();
             this.mnuEnableAntiAntiDump = new System.Windows.Forms.ToolStripMenuItem();
+            this.mnuWarmupBeforeDump = new System.Windows.Forms.ToolStripMenuItem();
+            this.mnuWarmupDelay0 = new System.Windows.Forms.ToolStripMenuItem();
+            this.mnuWarmupDelay250 = new System.Windows.Forms.ToolStripMenuItem();
+            this.mnuWarmupDelay500 = new System.Windows.Forms.ToolStripMenuItem();
+            this.mnuWarmupDelay1000 = new System.Windows.Forms.ToolStripMenuItem();
+            this.mnuWarmupDelay2000 = new System.Windows.Forms.ToolStripMenuItem();
             this.sfdlgDumped = new System.Windows.Forms.SaveFileDialog();
             this.mnuModulesContext.SuspendLayout();
             this.SuspendLayout();
@@ -110,7 +116,8 @@ namespace ExtremeDumper.Forms
             this.toolStripSeparator2,
             this.mnuGotoLocation,
             this.toolStripSeparator3,
-            this.mnuEnableAntiAntiDump});
+            this.mnuEnableAntiAntiDump,
+            this.mnuWarmupBeforeDump});
             this.mnuModulesContext.Name = "mnuModulesContext";
             this.mnuModulesContext.Size = new System.Drawing.Size(214, 176);
             // 
@@ -178,7 +185,56 @@ namespace ExtremeDumper.Forms
             this.mnuEnableAntiAntiDump.Size = new System.Drawing.Size(213, 22);
             this.mnuEnableAntiAntiDump.Text = "Enable AntiAntiDump";
             this.mnuEnableAntiAntiDump.Click += new System.EventHandler(this.mnuEnableAntiAntiDump_Click);
-            // 
+            //
+            // mnuWarmupBeforeDump
+            //
+            this.mnuWarmupBeforeDump.CheckOnClick = true;
+            this.mnuWarmupBeforeDump.DropDownItems.AddRange(new System.Windows.Forms.ToolStripItem[] {
+            this.mnuWarmupDelay0,
+            this.mnuWarmupDelay250,
+            this.mnuWarmupDelay500,
+            this.mnuWarmupDelay1000,
+            this.mnuWarmupDelay2000});
+            this.mnuWarmupBeforeDump.Name = "mnuWarmupBeforeDump";
+            this.mnuWarmupBeforeDump.Size = new System.Drawing.Size(213, 22);
+            this.mnuWarmupBeforeDump.Text = "Warmup Before Dump";
+            //
+            // mnuWarmupDelay0
+            //
+            this.mnuWarmupDelay0.Name = "mnuWarmupDelay0";
+            this.mnuWarmupDelay0.Size = new System.Drawing.Size(180, 22);
+            this.mnuWarmupDelay0.Text = "0 ms";
+            this.mnuWarmupDelay0.Click += new System.EventHandler(this.mnuWarmupDelay_Click);
+            //
+            // mnuWarmupDelay250
+            //
+            this.mnuWarmupDelay250.Name = "mnuWarmupDelay250";
+            this.mnuWarmupDelay250.Size = new System.Drawing.Size(180, 22);
+            this.mnuWarmupDelay250.Text = "250 ms";
+            this.mnuWarmupDelay250.Click += new System.EventHandler(this.mnuWarmupDelay_Click);
+            //
+            // mnuWarmupDelay500
+            //
+            this.mnuWarmupDelay500.Checked = true;
+            this.mnuWarmupDelay500.Name = "mnuWarmupDelay500";
+            this.mnuWarmupDelay500.Size = new System.Drawing.Size(180, 22);
+            this.mnuWarmupDelay500.Text = "500 ms";
+            this.mnuWarmupDelay500.Click += new System.EventHandler(this.mnuWarmupDelay_Click);
+            //
+            // mnuWarmupDelay1000
+            //
+            this.mnuWarmupDelay1000.Name = "mnuWarmupDelay1000";
+            this.mnuWarmupDelay1000.Size = new System.Drawing.Size(180, 22);
+            this.mnuWarmupDelay1000.Text = "1000 ms";
+            this.mnuWarmupDelay1000.Click += new System.EventHandler(this.mnuWarmupDelay_Click);
+            //
+            // mnuWarmupDelay2000
+            //
+            this.mnuWarmupDelay2000.Name = "mnuWarmupDelay2000";
+            this.mnuWarmupDelay2000.Size = new System.Drawing.Size(180, 22);
+            this.mnuWarmupDelay2000.Text = "2000 ms";
+            this.mnuWarmupDelay2000.Click += new System.EventHandler(this.mnuWarmupDelay_Click);
+            //
             // ModulesForm
             // 
             this.AutoScaleDimensions = new System.Drawing.SizeF(7F, 17F);
@@ -214,5 +270,11 @@ namespace ExtremeDumper.Forms
         private System.Windows.Forms.ToolStripMenuItem mnuGotoLocation;
         private System.Windows.Forms.ToolStripSeparator toolStripSeparator3;
         private System.Windows.Forms.ToolStripMenuItem mnuEnableAntiAntiDump;
+        private System.Windows.Forms.ToolStripMenuItem mnuWarmupBeforeDump;
+        private System.Windows.Forms.ToolStripMenuItem mnuWarmupDelay0;
+        private System.Windows.Forms.ToolStripMenuItem mnuWarmupDelay250;
+        private System.Windows.Forms.ToolStripMenuItem mnuWarmupDelay500;
+        private System.Windows.Forms.ToolStripMenuItem mnuWarmupDelay1000;
+        private System.Windows.Forms.ToolStripMenuItem mnuWarmupDelay2000;
     }
 }

@@ -23,6 +23,7 @@ partial class ModulesForm : Form {
 	readonly StrongBox<DumperType> dumperType;
 	readonly TitleComposer title;
 	readonly List<ModuleInfo> modules = new();
+	int warmupDelayMs = 500;
 
 	public ModulesForm(ProcessInfo process, StrongBox<DumperType> dumperType) {
 		InitializeComponent();
@@ -54,22 +55,17 @@ partial class ModulesForm : Form {
 			title.Annotations["DUMP"] = "Dumping";
 			Text = title.Compose(true);
 
-			string filePath = EnsureValidFileName(module.Name);
-			if (filePath.EndsWith(".dll", StringComparison.OrdinalIgnoreCase) || filePath.EndsWith(".exe", StringComparison.OrdinalIgnoreCase))
-				filePath = PathInsertPostfix(filePath, ".dump");
-			else
-				filePath += ".dump.dll";
-			sfdlgDumped.FileName = filePath;
-			sfdlgDumped.InitialDirectory = Path.GetDirectoryName(process.FilePath);
-			if (sfdlgDumped.ShowDialog() != DialogResult.OK)
-				return;
+			if (mnuEnableAntiAntiDump.Checked && mnuWarmupBeforeDump.Checked) {
+				title.Annotations["DUMP"] = "Warming up JIT";
+				Text = title.Compose(true);
+				await Task.Run(() => WarmupJit());
+				if (warmupDelayMs > 0)
+					await Task.Delay(warmupDelayMs);
+				title.Annotations["DUMP"] = "Dumping";
+				Text = title.Compose(true);
+			}
 
-			var imageLayout = module is DotNetModuleInfo dnModule && dnModule.InMemory ? ImageLayout.File : ImageLayout.Memory;
-			bool result = await Task.Run(() => DumpModule(module.ImageBase, imageLayout, sfdlgDumped.FileName));
-			if (result)
-				Logger.Info($"Dump module successfully. Image was saved to: {sfdlgDumped.FileName}");
-			else
-				Logger.Error("Fail to dump module.");
+			await PromptAndDumpAsync(module);
 		}
 		catch (Exception ex) {
 			Logger.Error("Exception occurred while dumping module");
@@ -79,6 +75,38 @@ partial class ModulesForm : Form {
 			title.Annotations["DUMP"] = null;
 			Text = title.Compose(true);
 			mnuDumpModule.Enabled = true;
+		}
+	}
+
+	/// <summary>
+	/// Shared save-dialog + dump + log flow, used by the manual dump button (this method) and,
+	/// starting in Task 8, by the hit-triggered auto-dump path — kept as one method so both stay
+	/// in sync instead of duplicating the file-naming/dialog logic.
+	/// </summary>
+	async Task PromptAndDumpAsync(ModuleInfo module) {
+		string filePath = EnsureValidFileName(module.Name);
+		if (filePath.EndsWith(".dll", StringComparison.OrdinalIgnoreCase) || filePath.EndsWith(".exe", StringComparison.OrdinalIgnoreCase))
+			filePath = PathInsertPostfix(filePath, ".dump");
+		else
+			filePath += ".dump.dll";
+		sfdlgDumped.FileName = filePath;
+		sfdlgDumped.InitialDirectory = Path.GetDirectoryName(process.FilePath);
+		if (sfdlgDumped.ShowDialog() != DialogResult.OK)
+			return;
+
+		var imageLayout = module is DotNetModuleInfo dnModule && dnModule.InMemory ? ImageLayout.File : ImageLayout.Memory;
+		bool result = await Task.Run(() => DumpModule(module.ImageBase, imageLayout, sfdlgDumped.FileName));
+		if (result)
+			Logger.Info($"Dump module successfully. Image was saved to: {sfdlgDumped.FileName}");
+		else
+			Logger.Error("Fail to dump module.");
+	}
+
+	void WarmupJit() {
+		foreach (var client in AntiAntiDump.AADExtensions.EnumerateAADClients(process.Id)) {
+			if (!client.WarmupJit(new AntiAntiDump.Handlers.WarmupJitParameters(), out var result))
+				continue;
+			Logger.Info($"JIT warmup: attempted={result.Attempted}, succeeded={result.Succeeded}, failed={result.Failed}");
 		}
 	}
 
@@ -149,6 +177,21 @@ partial class ModulesForm : Form {
 			mnuEnableAntiAntiDump.Enabled = true;
 		}
 		mnuRefreshModuleList_Click(sender, e);
+	}
+
+	void mnuWarmupDelay_Click(object sender, EventArgs e) {
+		foreach (ToolStripMenuItem item in mnuWarmupBeforeDump.DropDownItems)
+			item.Checked = false;
+		var clicked = (ToolStripMenuItem)sender;
+		clicked.Checked = true;
+		warmupDelayMs = clicked.Name switch {
+			"mnuWarmupDelay0" => 0,
+			"mnuWarmupDelay250" => 250,
+			"mnuWarmupDelay500" => 500,
+			"mnuWarmupDelay1000" => 1000,
+			"mnuWarmupDelay2000" => 2000,
+			_ => warmupDelayMs
+		};
 	}
 	#endregion
 
