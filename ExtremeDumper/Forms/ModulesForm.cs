@@ -105,7 +105,20 @@ partial class ModulesForm : Form {
 
 	void WarmupJit(ExtremeDumper.Diagnostics.ModuleInfo module) {
 		foreach (var client in AntiAntiDump.AADExtensions.EnumerateAADClients(process.Id)) {
-			if (!client.WarmupJit(new AntiAntiDump.Handlers.WarmupJitParameters { ModuleNameFilter = module.Name }, out var result))
+			string moduleNameFilter = string.Empty;
+			foreach (var aadModule in AntiAntiDump.AADExtensions.EnumerateModules(client)) {
+				var peInfo = AntiAntiDump.AADExtensions.GetPEInfo(client, aadModule);
+				if (peInfo.IsInvalid)
+					continue;
+				if ((nuint)peInfo.LoadedLayout.ImageBase == module.ImageBase) {
+					moduleNameFilter = aadModule.Name;
+					break;
+				}
+			}
+			if (string.IsNullOrEmpty(moduleNameFilter))
+				continue;
+
+			if (!client.WarmupJit(new AntiAntiDump.Handlers.WarmupJitParameters { ModuleNameFilter = moduleNameFilter }, out var result))
 				continue;
 			Logger.Info($"JIT warmup: attempted={result.Attempted}, succeeded={result.Succeeded}, failed={result.Failed}");
 		}

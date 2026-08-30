@@ -48,7 +48,7 @@ partial class JitMethodsForm : Form {
 		ExtremeDumper.AntiAntiDump.ModuleInfo? moduleInfo = null;
 		AADClient? client = null;
 
-		await Task.Run(() => {
+		await System.Threading.Tasks.Task.Run(() => {
 			try {
 				moduleInfo = ResolveAADModuleInfo();
 				if (moduleInfo is null) {
