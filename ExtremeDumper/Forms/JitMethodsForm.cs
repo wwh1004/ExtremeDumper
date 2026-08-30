@@ -43,4 +43,11 @@ partial class JitMethodsForm : Form {
 		}
 		lvwJitMethods.AutoResizeColumns(false);
 	}
+
+	protected override void Dispose(bool disposing) {
+		if (disposing) {
+			components?.Dispose();
+		}
+		base.Dispose(disposing);
+	}
 }
