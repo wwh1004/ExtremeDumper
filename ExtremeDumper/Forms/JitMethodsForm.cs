@@ -35,7 +35,7 @@ partial class JitMethodsForm : Form {
 		RefreshMethodList();
 	}
 
-	void mnuArmHitTrigger_Click(object sender, EventArgs e) {
+	async void mnuArmHitTrigger_Click(object sender, EventArgs e) {
 		if (lvwJitMethods.SelectedItems.Count == 0)
 			return;
 		if (lvwJitMethods.SelectedItems[0].Tag is not JitMethodInfo method)
@@ -45,9 +45,30 @@ partial class JitMethodsForm : Form {
 			return;
 		}
 
-		var moduleInfo = ResolveAADModuleInfo();
-		if (moduleInfo is null) {
-			Logger.Error("Can't resolve module through AntiAntiDump. Enable AntiAntiDump first.");
+		ExtremeDumper.AntiAntiDump.ModuleInfo? moduleInfo = null;
+		AADClient? client = null;
+
+		await Task.Run(() => {
+			try {
+				moduleInfo = ResolveAADModuleInfo();
+				if (moduleInfo is null) {
+					Logger.Error("Can't resolve module through AntiAntiDump. Enable AntiAntiDump first.");
+					return;
+				}
+
+				client = AADExtensions.EnumerateAADClients(processId).FirstOrDefaultClientFor(moduleInfo);
+				if (client is null) {
+					Logger.Error("Can't find an AntiAntiDump client owning this module.");
+					return;
+				}
+			}
+			catch (Exception ex) {
+				Logger.Error("Exception occurred while arming hit-trigger.");
+				Logger.Exception(ex);
+			}
+		});
+
+		if (moduleInfo is null || client is null) {
 			return;
 		}
 
@@ -57,12 +78,6 @@ partial class JitMethodsForm : Form {
 			MethodToken = method.MetadataToken,
 			CancelEventName = cancelEvent.Name ?? string.Empty
 		};
-		var client = AADExtensions.EnumerateAADClients(processId).FirstOrDefaultClientFor(moduleInfo);
-		if (client is null) {
-			Logger.Error("Can't find an AntiAntiDump client owning this module.");
-			cancelEvent.Dispose();
-			return;
-		}
 
 		var waitTask = System.Threading.Tasks.Task.Run(() => client.WaitForJitHit(parameters, out var result) ? result : null);
 		HitArmed?.Invoke(this, new JitHitArmedEventArgs(moduleImageBase, waitTask, cancelEvent));

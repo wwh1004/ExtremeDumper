@@ -59,7 +59,7 @@ partial class ModulesForm : Form {
 			if (mnuEnableAntiAntiDump.Checked && mnuWarmupBeforeDump.Checked) {
 				title.Annotations["DUMP"] = "Warming up JIT";
 				Text = title.Compose(true);
-				await Task.Run(() => WarmupJit());
+				await Task.Run(() => WarmupJit(module));
 				if (warmupDelayMs > 0)
 					await Task.Delay(warmupDelayMs);
 				title.Annotations["DUMP"] = "Dumping";
@@ -103,9 +103,9 @@ partial class ModulesForm : Form {
 			Logger.Error("Fail to dump module.");
 	}
 
-	void WarmupJit() {
+	void WarmupJit(ExtremeDumper.Diagnostics.ModuleInfo module) {
 		foreach (var client in AntiAntiDump.AADExtensions.EnumerateAADClients(process.Id)) {
-			if (!client.WarmupJit(new AntiAntiDump.Handlers.WarmupJitParameters(), out var result))
+			if (!client.WarmupJit(new AntiAntiDump.Handlers.WarmupJitParameters { ModuleNameFilter = module.Name }, out var result))
 				continue;
 			Logger.Info($"JIT warmup: attempted={result.Attempted}, succeeded={result.Succeeded}, failed={result.Failed}");
 		}
@@ -181,6 +181,10 @@ partial class ModulesForm : Form {
 				Logger.Error("Hit-trigger target method could not be resolved in the target process.");
 				break;
 			}
+		}
+		catch (Exception ex) {
+			Logger.Error("Exception occurred while waiting for hit-trigger.");
+			Logger.Exception(ex);
 		}
 		finally {
 			e.CancelEvent.Dispose();

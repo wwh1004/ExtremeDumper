@@ -42,7 +42,7 @@ public static class JitAnalyzer {
 					continue;
 
 				foreach (var method in type.Methods) {
-					yield return new JitMethodInfo(method.MetadataToken, method.Name ?? string.Empty, type.Name ?? string.Empty, method.NativeCode, method.CompilationType);
+					yield return new JitMethodInfo(unchecked((uint)method.MetadataToken), method.Name ?? string.Empty, type.Name ?? string.Empty, method.NativeCode, method.CompilationType);
 				}
 			}
 		}
